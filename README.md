@@ -13,14 +13,7 @@ plugins. Claude Code rules and skills live in `claude-config`, not here.
 - `bin/gh-review` — `gh review <PR>`: check out a PR and start a background Claude review of it,
   with `--context` for what the reviewer should know.
 - `bin/gh-fix` — `gh fix <PR>`: start a background Claude session running the `fix-pr` skill.
-- `bin/gh-babysit` — `gh babysit`: start `gh fix` for each of my open PRs that conflicts, has
-  failing CI or unresolved feedback, once per state and twice per PR in three days at most, at
-  06:00 and 13:00 (`launchd/com.user.gh-babysit.plist`). `--dry-run` shows what it would start.
-  For a PR gone stale waiting on a review, it also leaves a Slack DM in my drafts to the reviewer
-  that `~/.config/gh-babysit/config.toml` names for the repository and the pending team. And it
-  has Claude review the Renovate and Dependabot Python updates awaiting my review once their
-  checks pass, approving and merging the patch and minor ones it finds nothing against when
-  `[deps] merge = true` is set there, logging its verdicts otherwise.
+  `gh babysit`, in `work-tooling`, starts it on my stuck PRs twice a day.
 - `bin/gh-merges` — approve and squash-merge a batch of PRs.
 - `bin/gh-review-time` — hours from PR creation to a reviewer's first activity and first approval,
   over a period.
@@ -58,7 +51,9 @@ SwiftBar's preferences), and prunes symlinks whose target left the repo. The lau
 copied into `~/Library/LaunchAgents` instead, because launchd does not reliably follow a symlinked
 agent, and reloaded when they change. Safe to re-run.
 
-The other scheduled jobs on this Mac, the `work-*` agents, live in `work-tooling`. The `gh review`, `gh fix` and `gh babysit` aliases call `~/.local/bin/gh-review`, `~/.local/bin/gh-fix` and `~/.local/bin/gh-babysit`,
+The other scheduled jobs on this Mac, the `work-*` agents and `gh babysit`, live in `work-tooling`,
+whose `install.sh` links `gh-babysit` into `~/.local/bin` too. The `gh review`, `gh fix` and
+`gh babysit` aliases call `~/.local/bin/gh-review`, `~/.local/bin/gh-fix` and `~/.local/bin/gh-babysit`,
 so they keep working through the symlinks. The `prs` and `notifications` aliases refresh the status
 bars after a command that changes a count (`--on-change` needs gh-notifications 0.3.0 or later):
 
