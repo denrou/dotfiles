@@ -117,19 +117,24 @@ jq -r "$JQ_COMMON"'
     def reason_icon: {review: "eye", "new-commits": "arrow.triangle.2.circlepath",
       ready: "checkmark.circle", "ci-failed": "xmark.octagon",
       conflict: "exclamationmark.triangle", unresolved: "text.bubble"}[.] // "hourglass";
-    # One line per PR behind a count, reason first so the cut at 70 characters
-    # only ever shortens the title. Deliberate: anyone can write a title, and a
-    # "|" in it would start the parameters (an injected bash=), so it becomes a
-    # space, and SF Symbol and emoji codes stay literal.
+    # One line per PR behind a count: its first reason (+N for the others) and
+    # number come first, so the cut at 70 characters shortens the title.
+    # Deliberate: anyone can write a title, and a "|" in it would start the
+    # parameters (an injected bash=), so it becomes a space, and SF Symbol and
+    # emoji codes stay literal.
     def item:
-      "\(.reasons | map(reason) | join(", ")) · \(.repo | sub("^[^/]*/"; ""))#\(.number) "
+      (.reasons // []) as $r
+      | "\($r[0] // "" | reason)"
+        + (if ($r | length) > 1 then " +\(($r | length) - 1)" else "" end)
+        + " · \(.repo | sub("^[^/]*/"; ""))#\(.number) "
         + (.title | gsub("[|\r\n]"; " "))
-        + " | href=\(.url) sfimage=\(.reasons[0] | reason_icon) length=70 size=12 symbolize=false emojize=false";
+        + " | href=\(.url) sfimage=\($r[0] // "" | reason_icon) length=70 size=12 symbolize=false emojize=false";
+    # No link on the overflow line: no GitHub page lists the attention view.
     def items:
       (.items // []) as $items
       | ($items[:10][] | item),
         (if ($items | length) > 10
-         then "… and \(($items | length) - 10) more | href=https://github.com/pulls size=12"
+         then "… and \(($items | length) - 10) more in gh prs | size=12"
          else empty end);
     def block($s; $header):
       ($m | map(select(section == $s))) as $rows
