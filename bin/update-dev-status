@@ -16,7 +16,7 @@ TMP_FILE="$(mktemp "$CACHE_DIR/.status.XXXXXX")"
 trap 'rm -f "$TMP_FILE"' EXIT
 
 # launchd does not load your shell config, so spell out where the tools live.
-#   ~/.local/bin      jira, twg
+#   ~/.local/bin      gh-notifications, jira, twg
 #   /opt/homebrew/bin gh, gh-prs, slack
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -25,6 +25,7 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/us
 pr_count="?"
 pr_items="[]"
 gh_notif="?"
+gh_items="[]"
 jira_payload=""
 jira_notif=0
 
@@ -36,9 +37,12 @@ if command -v gh >/dev/null 2>&1; then
     pr_items="$items"
     pr_count="$(jq length <<<"$items")"
   fi
-  # GitHub returns at most 50 notifications per page, so sum every page.
-  if pages="$(gh api --paginate notifications --jq 'length' 2>/dev/null)"; then
-    gh_notif="$(awk '{n += $1} END {print n + 0}' <<<"$pages")"
+  # The unread notifications `gh notifications` lists, the same way: their
+  # number for both bars, the list for the SwiftBar menu.
+  if notifs="$(gh-notifications --json 2>/dev/null)" &&
+    items="$(jq -c '[.[] | {id, repo, type, number, title, reason}]' <<<"$notifs" 2>/dev/null)"; then
+    gh_items="$items"
+    gh_notif="$(jq length <<<"$items")"
   fi
 fi
 
@@ -115,6 +119,7 @@ jq -n \
   --arg pr "$pr_count" \
   --argjson prs "$pr_items" \
   --arg gh "$gh_notif" \
+  --argjson ghs "$gh_items" \
   --arg notif "$jira_notif" \
   --argjson jira "$jira_group" \
   --argjson slack "$slack_group" \
@@ -129,7 +134,7 @@ jq -n \
   {
     epoch: $epoch,
     groups: [
-      {product: "github", metrics: [cell("PR"; $pr; "act") + {items: $prs}, cell("GH"; $gh; "none")]},
+      {product: "github", metrics: [cell("PR"; $pr; "act") + {items: $prs}, cell("GH"; $gh; "none") + {items: $ghs}]},
       {product: "jira", metrics: ($jira + (if ($notif | test("^[1-9][0-9]*$"))
                                           then [{label: "JIRA", value: $notif, level: "warn"}]
                                           else [] end))},
