@@ -14,9 +14,15 @@ set -uo pipefail
 export PATH="/opt/homebrew/bin:/usr/bin:/bin"
 
 # A notification in the dropdown runs this plugin again with its id: open its
-# page, mark it read, and refresh both bars so it leaves the menu.
+# page, mark it read, and refresh both bars so it leaves the menu. SwiftBar
+# drops a click's output, so an error comes back as a notification.
 if [[ "${1:-}" == open ]]; then
-  exec "$HOME/.local/bin/gh-notifications" --on-change "$HOME/.local/bin/dev-status-refresh" open "${2:-}"
+  if ! err="$("$HOME/.local/bin/gh-notifications" --on-change "$HOME/.local/bin/dev-status-refresh" \
+    open "${2:-}" 2>&1 >/dev/null)"; then
+    open -g "$(jq -rn --arg b "${err:-gh-notifications failed}" '
+      "swiftbar://notify?plugin=devstatus&title=\("Could not open the notification" | @uri)&body=\($b | @uri)"')"
+  fi
+  exit 0
 fi
 
 STATUS="$HOME/.cache/devstatus/status.json"
