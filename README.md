@@ -34,7 +34,8 @@ plugins. Claude Code rules and skills live in `claude-config`, not here.
 - `bin/update-slack-status` — set the Slack status from the calendar, every minute
   (`launchd/com.user.slack-status.plist`).
 - `swiftbar/devstatus.1m.sh` — the SwiftBar menu of what waits on me, read from the
-  `update-dev-status` payload, with a notification when a count goes up.
+  `update-dev-status` payload: the counts, the PRs behind the PR count with their reason and a
+  link, and a notification when a count goes up.
 - `swiftbar/claude-agents.30s.sh` — the SwiftBar count of the `claude agents` sessions that need
   me: a question, or a result not checked yet. Clicking one I have read but cannot act on yet parks
   it out of the count until the session moves again.

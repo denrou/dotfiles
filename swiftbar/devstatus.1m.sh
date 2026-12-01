@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Menu bar count of what waits on me, visible while WezTerm is in the background.
 # Same rule as the WezTerm footer badges: the "act" metrics of the dev status
-# payload, written every 5 min by ~/.local/bin/update-dev-status. Posts a
+# payload, written every 5 min by ~/.local/bin/update-dev-status. The dropdown
+# lists the PRs behind the PR count, each linking to its page. Posts a
 # notification when one of those counts goes up, except for a group that
 # notifies by itself (the slack screen, while it is open).
 #
@@ -110,9 +111,34 @@ jq -r "$JQ_COMMON"'
       | (.label | link) as $href
       | "\(.label | desc): \(.value) | sfimage=\(.label | icon) sfcolor=\($c) color=\($c)"
         + (if $href != "" then " href=\($href)" else "" end);
+    def reason: {review: "review", "new-commits": "new commits", ready: "ready to merge",
+      "ci-failed": "CI failed", conflict: "conflict", unresolved: "unresolved comments",
+      stale: "waiting on review", "stale-draft": "draft gone quiet"}[.] // .;
+    def reason_icon: {review: "eye", "new-commits": "arrow.triangle.2.circlepath",
+      ready: "checkmark.circle", "ci-failed": "xmark.octagon",
+      conflict: "exclamationmark.triangle", unresolved: "text.bubble"}[.] // "hourglass";
+    # One line per PR behind a count: its first reason (+N for the others) and
+    # number come first, so the cut at 70 characters shortens the title.
+    # Deliberate: anyone can write a title, and a "|" in it would start the
+    # parameters (an injected bash=), so it becomes a space, and SF Symbol and
+    # emoji codes stay literal.
+    def item:
+      (.reasons // []) as $r
+      | "\($r[0] // "" | reason)"
+        + (if ($r | length) > 1 then " +\(($r | length) - 1)" else "" end)
+        + " · \(.repo | sub("^[^/]*/"; ""))#\(.number) "
+        + (.title | gsub("[|\r\n]"; " "))
+        + " | href=\(.url) sfimage=\($r[0] // "" | reason_icon) length=70 size=12 symbolize=false emojize=false";
+    # No link on the overflow line: no GitHub page lists the attention view.
+    def items:
+      (.items // []) as $items
+      | ($items[:10][] | item),
+        (if ($items | length) > 10
+         then "… and \(($items | length) - 10) more in gh prs | size=12"
+         else empty end);
     def block($s; $header):
       ($m | map(select(section == $s))) as $rows
-      | if ($rows | length) > 0 then "---", $header, ($rows[] | row) else empty end;
+      | if ($rows | length) > 0 then "---", $header, ($rows[] | row, items) else empty end;
     ($m | map(select(section == "wait") | n) | add // 0) as $wait
   | block("wait"; if $wait > 0 then "Waiting on you" else "Nothing waits on you" end),
     block("inbox"; "Inbox")
