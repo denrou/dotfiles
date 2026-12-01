@@ -2,7 +2,8 @@
 # Menu bar count of what waits on me, visible while WezTerm is in the background.
 # Same rule as the WezTerm footer badges: the "act" metrics of the dev status
 # payload, written every 5 min by ~/.local/bin/update-dev-status. The dropdown
-# lists the PRs behind the PR count, each linking to its page. Posts a
+# lists the PRs behind the PR count, each linking to its page, and the unread
+# GitHub notifications, which a click opens and marks read. Posts a
 # notification when one of those counts goes up, except for a group that
 # notifies by itself (the slack screen, while it is open).
 #
@@ -11,6 +12,18 @@
 # <swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
 set -uo pipefail
 export PATH="/opt/homebrew/bin:/usr/bin:/bin"
+
+# A notification in the dropdown runs this plugin again with its id: open its
+# page, mark it read, and refresh both bars so it leaves the menu. SwiftBar
+# drops a click's output, so an error comes back as a notification.
+if [[ "${1:-}" == open ]]; then
+  if ! err="$("$HOME/.local/bin/gh-notifications" --on-change "$HOME/.local/bin/dev-status-refresh" \
+    open "${2:-}" 2>&1 >/dev/null)"; then
+    open -g "$(jq -rn --arg b "${err:-gh-notifications failed}" '
+      "swiftbar://notify?plugin=devstatus&title=\("Could not open the notification" | @uri)&body=\($b | @uri)"')"
+  fi
+  exit 0
+fi
 
 STATUS="$HOME/.cache/devstatus/status.json"
 SEEN="$HOME/.cache/devstatus/notified.json"
@@ -95,7 +108,7 @@ jq -r "$JQ_COMMON"'
 
 # Dropdown. Each colour pair is Catppuccin Latte for a light menu, then Mocha
 # for a dark one.
-jq -r "$JQ_COMMON"'
+jq -r --arg self "$0" "$JQ_COMMON"'
   | def desc: {PR: "Pull requests to review or ship", GH: "GitHub notifications",
       SLACK: "Slack conversations with unreads",
       "@ME": "Slack DMs and mentions"}[.] // .;
@@ -122,19 +135,33 @@ jq -r "$JQ_COMMON"'
     # Deliberate: anyone can write a title, and a "|" in it would start the
     # parameters (an injected bash=), so it becomes a space, and SF Symbol and
     # emoji codes stay literal.
-    def item:
+    def pr_item:
       (.reasons // []) as $r
       | "\($r[0] // "" | reason)"
         + (if ($r | length) > 1 then " +\(($r | length) - 1)" else "" end)
         + " · \(.repo | sub("^[^/]*/"; ""))#\(.number) "
         + (.title | gsub("[|\r\n]"; " "))
         + " | href=\(.url) sfimage=\($r[0] // "" | reason_icon) length=70 size=12 symbolize=false emojize=false";
-    # No link on the overflow line: no GitHub page lists the attention view.
+    def type_icon: {PullRequest: "arrow.triangle.pull", Issue: "smallcircle.filled.circle",
+      Release: "tag", Discussion: "bubble.left", CheckSuite: "gearshape"}[.] // "bell";
+    # Same layout for a notification. Its click runs this plugin with the id
+    # (see the top); deliberate: only an id made of digits reaches bash=.
+    def notification_item:
+      "\(.reason | gsub("_"; " ")) · \(.repo | sub("^[^/]*/"; ""))"
+        + (if .number then "#\(.number)" else "" end) + " "
+        + (.title | gsub("[|\r\n]"; " "))
+        + " | sfimage=\(.type | type_icon) length=70 size=12 symbolize=false emojize=false"
+        + (if (.id | tostring | test("^[0-9]+$"))
+           then " bash=\($self) param1=open param2=\(.id) terminal=false" else "" end);
+    # No link on the PR overflow line: no GitHub page lists the attention view.
     def items:
-      (.items // []) as $items
-      | ($items[:10][] | item),
+      .label as $label
+      | (.items // []) as $items
+      | ($items[:10][] | if $label == "GH" then notification_item else pr_item end),
         (if ($items | length) > 10
-         then "… and \(($items | length) - 10) more in gh prs | size=12"
+         then "… and \(($items | length) - 10) more in "
+           + (if $label == "GH" then "gh notifications | size=12 href=https://github.com/notifications"
+              else "gh prs | size=12" end)
          else empty end);
     def block($s; $header):
       ($m | map(select(section == $s))) as $rows
