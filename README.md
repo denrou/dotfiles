@@ -25,8 +25,8 @@ plugins. Claude Code rules and skills live in `claude-config`, not here.
   and the SwiftBar menu, every 5 minutes (`launchd/com.user.dev-status.plist`).
 - `bin/dev-status-refresh` — rerun `update-dev-status` now, after a command that changed a count
   (`gh merges`, the `prs` and `notifications` aliases below).
-- `bin/dev-status-claude-hook` — the same from Claude sessions, as a Claude Code hook: after a Jira
-  write through the Atlassian MCP, or a PR reviewed, merged, closed or marked ready with `gh`.
+- `bin/dev-status-claude-hook` — the same from Claude sessions, as a Claude Code hook: after a PR
+  reviewed, merged, closed or marked ready with `gh`.
 - `bin/claude-agent-notify` — a SwiftBar notification when a session of `claude agents` ends its
   turn or waits on a permission or a question, as a Claude Code hook. Foreground sessions are
   skipped. It also refreshes `swiftbar/claude-agents.30s.sh` and clears the park mark that plugin
@@ -64,13 +64,13 @@ gh alias set --clobber prs '!gh-prs "$@"; s=$?; case "$1" in merge|snooze|unsnoo
 gh alias set --clobber notifications '!gh-notifications --on-change ~/.local/bin/dev-status-refresh "$@"'
 ```
 
-Claude sessions (`/work`, `/work-sync`, a review posted by `gh review`'s session) go through this
-hook in `~/.claude/settings.json`, under `hooks`:
+Claude sessions (a review or a merge through `gh`) go through this hook in
+`~/.claude/settings.json`, under `hooks`:
 
 ```json
 "PostToolUse": [
   {
-    "matcher": "Bash|mcp__claude_ai_Atlassian_MCP__.*",
+    "matcher": "Bash",
     "hooks": [
       { "type": "command", "command": "~/.local/bin/dev-status-claude-hook", "timeout": 10 }
     ]
