@@ -16,7 +16,7 @@ TMP_FILE="$(mktemp "$CACHE_DIR/.status.XXXXXX")"
 trap 'rm -f "$TMP_FILE"' EXIT
 
 # launchd does not load your shell config, so spell out where the tools live.
-#   ~/.local/bin      gh-notifications, jira, twg
+#   ~/.local/bin      gh-notifications, twg
 #   /opt/homebrew/bin gh, gh-prs, slack
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -26,7 +26,6 @@ pr_count="?"
 pr_items="[]"
 gh_notif="?"
 gh_items="[]"
-jira_payload=""
 jira_notif=0
 
 if command -v gh >/dev/null 2>&1; then
@@ -44,16 +43,6 @@ if command -v gh >/dev/null 2>&1; then
     gh_items="$items"
     gh_notif="$(jq length <<<"$items")"
   fi
-fi
-
-if command -v jira >/dev/null 2>&1; then
-  # `jira status` owns the metric definitions and the colour bands; this script
-  # only relays what it publishes. It counts by status name rather than by
-  # statusCategory, which is the point: the category merges work in hand, work
-  # waiting on reviewers and blocked work into one number, and mixes the
-  # unrefined inbox into the To Do queue.
-  # The same call refreshes jira's own cache, which `jira --count` reads.
-  jira_payload="$(jira status --json 2>/dev/null || true)"
 fi
 
 if command -v twg >/dev/null 2>&1; then
@@ -92,36 +81,12 @@ if [[ -z "$slack_group" ]]; then
                 {"label":"@ME","value":"?","level":"unknown"}]'
 fi
 
-# One entry per metric, in render order. A metric jira marks hidden (BLK at
-# zero) is dropped here rather than in Lua, so the bar carries only what has
-# something to say.
-jira_group="$(printf '%s' "$jira_payload" | jq -c '
-  . as $root
-  | [["WIP","wip"], ["REV","rev"], ["BLK","blk"], ["TODO","todo"]]
-  | map(
-      . as [$label, $key]
-      | ($root.metrics[$key] // null) as $metric
-      | if $metric == null then {label: $label, value: "?", level: "unknown"}
-        elif ($metric.hidden // false) then empty
-        else {label: $label, value: ($metric.value | tostring), level: ($metric.level // "none")}
-        end
-    )' 2>/dev/null || true)"
-
-# An unreadable payload means the lookup broke, not that there is no work.
-if [[ -z "$jira_group" ]]; then
-  jira_group='[{"label":"WIP","value":"?","level":"unknown"},
-               {"label":"REV","value":"?","level":"unknown"},
-               {"label":"BLK","value":"?","level":"unknown"},
-               {"label":"TODO","value":"?","level":"unknown"}]'
-fi
-
 jq -n \
   --arg pr "$pr_count" \
   --argjson prs "$pr_items" \
   --arg gh "$gh_notif" \
   --argjson ghs "$gh_items" \
   --arg notif "$jira_notif" \
-  --argjson jira "$jira_group" \
   --argjson slack "$slack_group" \
   --argjson slack_notifying "$slack_notifying" \
   --argjson epoch "$(date +%s)" '
@@ -135,9 +100,9 @@ jq -n \
     epoch: $epoch,
     groups: [
       {product: "github", metrics: [cell("PR"; $pr; "act") + {items: $prs}, cell("GH"; $gh; "none") + {items: $ghs}]},
-      {product: "jira", metrics: ($jira + (if ($notif | test("^[1-9][0-9]*$"))
-                                          then [{label: "JIRA", value: $notif, level: "warn"}]
-                                          else [] end))},
+      {product: "jira", metrics: (if ($notif | test("^[1-9][0-9]*$"))
+                                  then [{label: "JIRA", value: $notif, level: "warn"}]
+                                  else [] end)},
       {product: "slack", metrics: $slack, notifying: $slack_notifying}
     ]
   }' > "$TMP_FILE"

@@ -21,10 +21,10 @@ plugins. Claude Code rules and skills live in `claude-config`, not here.
 - `bin/showmd` — live HTML preview of Markdown files with pandoc.
 - `bin/brew-upgrade` — `brew upgrade` that logs each version change, every 4 hours
   (`launchd/com.user.brew-upgrade.plist`).
-- `bin/update-dev-status` — PR, notification, Jira and Slack counters for the WezTerm status bar
+- `bin/update-dev-status` — PR, notification and Slack counters for the WezTerm status bar
   and the SwiftBar menu, every 5 minutes (`launchd/com.user.dev-status.plist`).
 - `bin/dev-status-refresh` — rerun `update-dev-status` now, after a command that changed a count
-  (`gh merges`, the `prs` and `notifications` aliases below, and `jira`).
+  (`gh merges`, the `prs` and `notifications` aliases below).
 - `bin/dev-status-claude-hook` — the same from Claude sessions, as a Claude Code hook: after a Jira
   write through the Atlassian MCP, or a PR reviewed, merged, closed or marked ready with `gh`.
 - `bin/claude-agent-notify` — a SwiftBar notification when a session of `claude agents` ends its
@@ -62,13 +62,6 @@ bars after a command that changes a count (`--on-change` needs gh-notifications 
 ```bash
 gh alias set --clobber prs '!gh-prs "$@"; s=$?; case "$1" in merge|snooze|unsnooze|hide|unhide) ~/.local/bin/dev-status-refresh;; esac; exit $s'
 gh alias set --clobber notifications '!gh-notifications --on-change ~/.local/bin/dev-status-refresh "$@"'
-```
-
-`jira` (denrou/jira 0.5.0 or later) does the same after a move or an assignment, through this key in
-`~/.config/jira/config.json`:
-
-```json
-"on_change": "~/.local/bin/dev-status-refresh"
 ```
 
 Claude sessions (`/work`, `/work-sync`, a review posted by `gh review`'s session) go through this
