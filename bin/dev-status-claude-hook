@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Claude Code PostToolUse hook: refresh the status bars when a Claude session
 # changed a count, which happens outside the tools that refresh by themselves
-# (gh-prs, gh merges, gh-notifications, jira): /work and /work-sync move tickets
-# through the Atlassian MCP, and reviews and merges go through plain gh.
-# Wired in ~/.claude/settings.json on Bash and the Atlassian MCP (see README).
+# (gh-prs, gh merges, gh-notifications): reviews and merges go through plain gh.
+# Wired in ~/.claude/settings.json on Bash (see README).
 set -uo pipefail
 
 input="$(cat)"
@@ -13,17 +12,7 @@ refresh() {
   exit 0
 }
 
-case "$(jq -r '.tool_name // empty' <<<"$input")" in
-  mcp__claude_ai_Atlassian_MCP__transitionJiraIssue | \
-    mcp__claude_ai_Atlassian_MCP__editJiraIssue | \
-    mcp__claude_ai_Atlassian_MCP__createJiraIssue | \
-    mcp__claude_ai_Atlassian_MCP__executeWrite | \
-    mcp__claude_ai_Atlassian_MCP__executeDestructive)
-    refresh
-    ;;
-  Bash) ;;
-  *) exit 0 ;;
-esac
+[[ "$(jq -r '.tool_name // empty' <<<"$input")" == Bash ]] || exit 0
 
 command="$(jq -r '.tool_input.command // empty' <<<"$input")"
 case "$command" in

@@ -16,7 +16,7 @@ TMP_FILE="$(mktemp "$CACHE_DIR/.status.XXXXXX")"
 trap 'rm -f "$TMP_FILE"' EXIT
 
 # launchd does not load your shell config, so spell out where the tools live.
-#   ~/.local/bin      gh-notifications, twg
+#   ~/.local/bin      gh-notifications
 #   /opt/homebrew/bin gh, gh-prs, slack
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -26,7 +26,6 @@ pr_count="?"
 pr_items="[]"
 gh_notif="?"
 gh_items="[]"
-jira_notif=0
 
 if command -v gh >/dev/null 2>&1; then
   # The PRs `gh prs` shows by default, mute rules, hides and snoozes applied:
@@ -43,13 +42,6 @@ if command -v gh >/dev/null 2>&1; then
     gh_items="$items"
     gh_notif="$(jq length <<<"$items")"
   fi
-fi
-
-if command -v twg >/dev/null 2>&1; then
-  # Atlassian notification feed (mentions, assignments, watched updates).
-  # Reads 0 on this account today, so it is rendered only when non-zero.
-  jira_notif="$(twg notifications --unread --output json --output-summary none \
-    --limit 50 2>/dev/null | jq -r '.meta.resultCount // 0' 2>/dev/null || echo 0)"
 fi
 
 # Slack, through the browser-session login (the workspace has no free app
@@ -86,7 +78,6 @@ jq -n \
   --argjson prs "$pr_items" \
   --arg gh "$gh_notif" \
   --argjson ghs "$gh_items" \
-  --arg notif "$jira_notif" \
   --argjson slack "$slack_group" \
   --argjson slack_notifying "$slack_notifying" \
   --argjson epoch "$(date +%s)" '
@@ -100,9 +91,6 @@ jq -n \
     epoch: $epoch,
     groups: [
       {product: "github", metrics: [cell("PR"; $pr; "act") + {items: $prs}, cell("GH"; $gh; "none") + {items: $ghs}]},
-      {product: "jira", metrics: (if ($notif | test("^[1-9][0-9]*$"))
-                                  then [{label: "JIRA", value: $notif, level: "warn"}]
-                                  else [] end)},
       {product: "slack", metrics: $slack, notifying: $slack_notifying}
     ]
   }' > "$TMP_FILE"

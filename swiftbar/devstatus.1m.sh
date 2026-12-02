@@ -33,7 +33,7 @@ STALE_AFTER=900
 # {label: count} of the act metrics; a metric at zero is not "act", so it is absent.
 acts="$(jq -c --argjson now "$(date +%s)" --argjson stale "$STALE_AFTER" '
   if (.epoch // 0) < ($now - $stale) then error("stale") else . end
-  | [.groups[] | select(.product != "jira") | .metrics[] | select(.level == "act") | {(.label): (.value | tonumber)}]
+  | [.groups[] | .metrics[] | select(.level == "act") | {(.label): (.value | tonumber)}]
   | add // {}' "$STATUS" 2>/dev/null)"
 
 if [[ -z "$acts" ]]; then
@@ -83,13 +83,11 @@ fi
 printf '%s\n' "$acts" >"$SEEN"
 
 # Title and dropdown share one grouping, by the kind of attention a count asks
-# for: what waits on me, then the inbox (read when convenient). Deliberate: Jira
-# is left out, the /work skills move tickets by themselves and its counts were
-# noise here; the WezTerm footer still shows them.
+# for: what waits on me, then the inbox (read when convenient).
 JQ_COMMON='
   def n: (.value | tonumber? // 0);
   def section: if .label == "PR" or .label == "@ME" then "wait" else "inbox" end;
-  [.groups[] | select(.product != "jira") | .product as $p | (.metrics // [])[] | . + {product: $p}] as $m
+  [.groups[] | .product as $p | (.metrics // [])[] | . + {product: $p}] as $m
 '
 
 # Menu bar: two counts, zeros hidden. Only the icons are coloured: ansi=true
