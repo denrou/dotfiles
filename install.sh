@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Symlink the shell and Hammerspoon configs, personal scripts and SwiftBar plugins
+# Symlink the shell, Hammerspoon and Rex configs, personal scripts and SwiftBar plugins
 # into place, copy the launchd agents.
 # Idempotent; never overwrites a real file.
 set -euo pipefail
@@ -8,6 +8,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN="$HOME/.local/bin"
 # SwiftBar's plugin directory, set in its preferences.
 SWIFTBAR="$HOME/.config/swiftbar"
+REX="$HOME/.config/rex"
 
 link() {
   local src="$1" dst="$2"
@@ -35,6 +36,11 @@ for f in "$REPO"/swiftbar/*; do
   link "$f" "$SWIFTBAR/$(basename "$f")"
 done
 
+for f in "$REPO"/rex/*; do
+  [[ -e "$f" ]] || continue
+  link "$f" "$REX/$(basename "$f")"
+done
+
 # launchd does not reliably follow symlinked agents: copy each plist, then (re)load it.
 for src in "$REPO"/launchd/*.plist; do
   [ -e "$src" ] || continue
@@ -49,9 +55,9 @@ for src in "$REPO"/launchd/*.plist; do
   fi
 done
 
-# Prune symlinks left behind by scripts removed from the repo: only symlinks, only
+# Prune symlinks left behind by files removed from the repo: only symlinks, only
 # those pointing into this repo, only when the target is gone.
-for l in "$BIN"/* "$SWIFTBAR"/*; do
+for l in "$BIN"/* "$SWIFTBAR"/* "$REX"/*; do
   [[ -L "$l" ]] || continue
   target="$(readlink "$l")"
   case "$target" in "$REPO"/*) ;; *) continue ;; esac
