@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Keyboard shortcuts help, shown by ctrl+b ? in a floating panel (see init.lua).
+# Keyboard shortcuts help, shown by the leader then ? in a floating panel (see init.lua).
 # My bindings come live from `rex keymap`, so they follow init.lua. Rex's own
 # defaults are listed by hand: the CLI only reports the config file's bindings.
 set -uo pipefail
@@ -14,7 +14,9 @@ row() { printf '  %-24s %s\n' "$1" "$2"; }
 
 render() {
   rex keymap --json 2>/dev/null | jq -r '
-    def send: {"ctrl+a": "Start of line", "ctrl+e": "End of line",
+    # The leader is the key that starts the most sequences, so init.lua alone names it.
+    ([.bindings[] | select((.keys | length) > 1) | .keys[0]] | group_by(.) | max_by(length) | .[0]) as $leader
+    | def send: {"ctrl+a": "Start of line", "ctrl+e": "End of line",
       "alt+b": "Word left", "alt+f": "Word right", "ctrl+w": "Delete word backward",
       "alt+d": "Delete word forward"}[. // ""] // "Send \(.)";
     def say:
@@ -32,12 +34,12 @@ render() {
          "client.palette.toggle": "Command palette",
          "keys_help": "This help",
          "open_on_screen": "Open a link or file on screen",
-         "pane.send_key": (if $a.key == "ctrl+b" then "Send ctrl+b to the program" else ($a.key | send) end)
+         "pane.send_key": (if $a.key == $leader then "Send \($leader) to the program" else ($a.key | send) end)
         }[.action] // .action;
     def group:
-      if .mode then 2 elif .keys[0] == "ctrl+b" and (.keys | length) > 1 then 0 else 1 end;
+      if .mode then 2 elif .keys[0] == $leader and (.keys | length) > 1 then 0 else 1 end;
     def title:
-      ["Mine: prefix ctrl+b", "Mine: direct keys", "Mine: \(.mode // "") mode (esc leaves)"][group];
+      ["Mine: prefix \($leader)", "Mine: direct keys", "Mine: \(.mode // "") mode (esc leaves)"][group];
     # keymap lists the top of each stack first, so a loop in init.lua comes out
     # reversed: the negated index puts it back in file order.
     .bindings | to_entries

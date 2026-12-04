@@ -1,7 +1,11 @@
 -- Rex key bindings, migrated from ~/.wezterm.lua.
 
--- Leader actions behind the ctrl+b prefix. WezTerm's second leader, the
--- Keychron § key, is left out: Rex has no key name for §.
+-- Deliberate: not tmux's ctrl+b, which Claude Code takes to send a command to the
+-- background, and vim, less and copy mode to page up.
+local leader = "ctrl+space"
+
+-- Leader actions. WezTerm's second leader, the Keychron § key, is left out: Rex
+-- has no key name for §.
 local leader_actions = {
 	{ "\\", "pane.split", { direction = "right" } },
 	{ "-", "pane.split", { direction = "down" } },
@@ -22,7 +26,7 @@ local leader_actions = {
 }
 
 for _, a in ipairs(leader_actions) do
-	rex.bind("ctrl+b>" .. a[1], a[2], a[3])
+	rex.bind(leader .. ">" .. a[1], a[2], a[3])
 end
 
 -- Shortcuts help in a floating panel, like WezTerm's leader ? overlay; q closes it.
@@ -43,14 +47,14 @@ rex.action{
 		end
 	end,
 }
-rex.bind("ctrl+b>shift+/", "keys_help")
+rex.bind(leader .. ">shift+/", "keys_help")
 
 -- Links and local files on screen, from the keyboard (see open_on_screen.lua).
 require("open_on_screen")
-rex.bind("ctrl+b>f", "open_on_screen")
+rex.bind(leader .. ">f", "open_on_screen")
 
--- ctrl+b now starts a sequence; pressing it twice still sends it to the program.
-rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
+-- Pressing the leader twice still sends it to the program, such as nvim's completion.
+rex.bind(leader .. ">" .. leader, "pane.send_key", { key = leader })
 
 -- Repeatable resize, mirroring tmux `bind -r H/J/K/L resize-pane`.
 rex.bind("resize_pane/h", "pane.resize", { direction = "left", amount = 5 })

@@ -10,11 +10,12 @@ plugins. Claude Code rules and skills live in `claude-config`, not here.
 - `hammerspoon/init.lua` — global keys: Cmd-G corrects the selected text with `bin/spellcheck`,
   Cmd-J/K/X move between and close browser tabs, Cmd-Alt-S swaps windows between the displays,
   Cmd-Alt-C and Cmd-Alt-N open the Claude agents and dev status SwiftBar menus.
-- `rex/init.lua` — Rex key bindings, migrated from WezTerm: a `ctrl+b` prefix for panes, tabs and
-  copy mode (`ctrl+b v`, vim keys), and the readline keys sent as such so they also work in Claude
-  Code. Run `rex config reload` after a change.
-- `rex/keys-help` — the shortcuts help of `ctrl+b ?`, read live from `rex keymap`.
-- `rex/open_on_screen.lua` — `ctrl+b f`, like Vimium: pick a link or a local file shown in the
+- `rex/init.lua` — Rex key bindings, migrated from WezTerm: a `ctrl+space` prefix for panes, tabs
+  and copy mode (`ctrl+space v`, vim keys), and the readline keys sent as such so they also work
+  in Claude Code. The prefix is not tmux's `ctrl+b`, which Claude Code uses to send a command to the
+  background and vim to page up. Run `rex config reload` after a change.
+- `rex/keys-help` — the shortcuts help of `ctrl+space ?`, read live from `rex keymap`.
+- `rex/open_on_screen.lua` — `ctrl+space f`, like Vimium: pick a link or a local file shown in the
   focused pane, then open it in the browser, or in nvim in a new tab at its line. It reads Claude
   Code's OSC 8 links, so a markdown link's hidden address and a long URL cut at the pane's width
   come back whole. Needs a Rex server with `rex.ui.pick` (0.1.0-preview.27 or later).
