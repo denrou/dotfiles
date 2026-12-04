@@ -66,7 +66,7 @@ for l in "$BIN"/* "$SWIFTBAR"/* "$REX"/*; do
 done
 
 # Homebrew itself is installed by hand: its installer asks for an admin password. So do the
-# fuse-t casks, so the bundle installs only from a terminal, never from a Claude session.
+# casks that run a .pkg, so the bundle installs only from a terminal, never from a Claude session.
 # --no-upgrade: upgrades are bin/brew-upgrade's job, every 4 hours.
 BREW="$(command -v brew || echo /opt/homebrew/bin/brew)"
 if [[ ! -x "$BREW" ]]; then
