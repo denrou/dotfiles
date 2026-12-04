@@ -10,6 +10,7 @@ local leader_actions = {
 	{ "k", "pane.focus", { direction = "up" } },
 	{ "l", "pane.focus", { direction = "right" } },
 	{ "z", "pane.zoom" },
+	{ "v", "pane.copy_mode.enter" },
 	{ "x", "pane.close" },
 	{ "c", "client.tab.new" },
 	{ ",", "client.tab.rename" },

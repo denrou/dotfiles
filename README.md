@@ -10,9 +10,9 @@ plugins. Claude Code rules and skills live in `claude-config`, not here.
 - `hammerspoon/init.lua` — global keys: Cmd-G corrects the selected text with `bin/spellcheck`,
   Cmd-J/K/X move between and close browser tabs, Cmd-Alt-S swaps windows between the displays,
   Cmd-Alt-C and Cmd-Alt-N open the Claude agents and dev status SwiftBar menus.
-- `rex/init.lua` — Rex key bindings, migrated from WezTerm: a `ctrl+b` prefix for panes and tabs,
-  and the readline keys sent as such so they also work in Claude Code. Run `rex config reload`
-  after a change.
+- `rex/init.lua` — Rex key bindings, migrated from WezTerm: a `ctrl+b` prefix for panes, tabs and
+  copy mode (`ctrl+b v`, vim keys), and the readline keys sent as such so they also work in Claude
+  Code. Run `rex config reload` after a change.
 - `rex/keys-help` — the shortcuts help of `ctrl+b ?`, read live from `rex keymap`.
 - `rex/open_on_screen.lua` — `ctrl+b f`, like Vimium: pick a link or a local file shown in the
   focused pane, then open it in the browser, or in nvim in a new tab at its line. It reads Claude
