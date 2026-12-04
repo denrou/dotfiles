@@ -1,10 +1,12 @@
 # dotfiles
 
-My shell, Hammerspoon and Rex configs, the small scripts I keep in `~/.local/bin`, and my SwiftBar
-plugins. Claude Code rules and skills live in `claude-config`, not here.
+My shell, Hammerspoon and Rex configs, the small scripts I keep in `~/.local/bin`, my SwiftBar
+plugins, and the Homebrew packages I install. Claude Code rules and skills live in `claude-config`,
+not here.
 
 ## Contents
 
+- `Brewfile` — the Homebrew taps, formulae and casks, so a new Mac gets them back in one command.
 - `.zshrc` — shell config. Secrets stay in `~/.zshenv`, which is deliberately not versioned: the
   repository is public.
 - `hammerspoon/init.lua` — global keys: Cmd-G corrects the selected text with `bin/spellcheck`,
@@ -61,7 +63,22 @@ Symlinks `.zshrc` into `~`, `hammerspoon/init.lua` into `~/.hammerspoon`, every 
 `~/.local/bin` and every `swiftbar/*` into `~/.config/swiftbar` (the plugin directory set in
 SwiftBar's preferences), and prunes symlinks whose target left the repo. The launchd agents are
 copied into `~/Library/LaunchAgents` instead, because launchd does not reliably follow a symlinked
-agent, and reloaded when they change. Safe to re-run.
+agent, and reloaded when they change. Then it installs what `Brewfile` lists and is missing,
+without upgrading anything. Safe to re-run.
+
+On a new Mac, install [Homebrew](https://brew.sh) first: its installer needs an admin password, so
+`install.sh` does not run it.
+
+To refresh `Brewfile` after installing or removing a package, from a worktree:
+
+```bash
+brew bundle dump --force --no-cargo --no-uv --no-npm --no-go --no-vscode
+```
+
+The Rust, Python and npm tools stay out on purpose: a dump records some of them without their
+source (those installed from a local checkout), and `brew bundle install` would then fetch whatever
+crates.io or PyPI publishes under the same name. Reinstall them from their repositories instead
+(`cargo install --path`, `uv tool install`).
 
 The other scheduled jobs on this Mac, the `work-*` agents and `gh babysit`, live in `work-tooling`,
 whose `install.sh` links `gh-babysit` into `~/.local/bin` too. The `gh review`, `gh fix` and

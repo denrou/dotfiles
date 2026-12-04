@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Symlink the shell, Hammerspoon and Rex configs, personal scripts and SwiftBar plugins
-# into place, copy the launchd agents.
+# into place, copy the launchd agents, install what the Brewfile lists.
 # Idempotent; never overwrites a real file.
 set -euo pipefail
 
@@ -64,5 +64,16 @@ for l in "$BIN"/* "$SWIFTBAR"/* "$REX"/*; do
   [[ -e "$target" ]] && continue
   rm "$l"; echo "prune   $l (target gone)"
 done
+
+# Homebrew itself is installed by hand: its installer asks for an admin password.
+# --no-upgrade: upgrades are bin/brew-upgrade's job, every 4 hours.
+BREW="$(command -v brew || echo /opt/homebrew/bin/brew)"
+if [[ ! -x "$BREW" ]]; then
+  echo "SKIP    Brewfile: install Homebrew from https://brew.sh, then re-run" >&2
+elif "$BREW" bundle check --file "$REPO/Brewfile" --no-upgrade > /dev/null; then
+  echo "ok      Brewfile"
+else
+  "$BREW" bundle install --file "$REPO/Brewfile" --no-upgrade
+fi
 
 echo "done"
