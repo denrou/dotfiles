@@ -23,6 +23,7 @@ render() {
          "pane.focus": "Focus pane \($a.direction // "")",
          "pane.resize": "Resize pane \($a.direction // "") by \($a.amount // "")",
          "pane.zoom": "Zoom pane", "pane.close": "Close pane",
+         "pane.copy_mode.enter": "Copy mode: vim keys, v to select, y to copy",
          "client.tab.new": "New tab", "client.tab.rename": "Rename tab",
          "client.tab.next": "Next tab", "client.tab.previous": "Previous tab",
          "client.mode.enter": "Enter \($a.name // "") mode",
