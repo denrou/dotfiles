@@ -90,8 +90,6 @@ brew "starship"
 brew "step"
 # Feature-rich console based todo list manager
 brew "task"
-# Temporal CLI (tctl)
-brew "tctl"
 # Terminal multiplexer
 brew "tmux"
 # Code review TUI with vim keybindings

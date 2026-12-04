@@ -65,15 +65,18 @@ for l in "$BIN"/* "$SWIFTBAR"/* "$REX"/*; do
   rm "$l"; echo "prune   $l (target gone)"
 done
 
-# Homebrew itself is installed by hand: its installer asks for an admin password.
+# Homebrew itself is installed by hand: its installer asks for an admin password. So do the
+# fuse-t casks, so the bundle installs only from a terminal, never from a Claude session.
 # --no-upgrade: upgrades are bin/brew-upgrade's job, every 4 hours.
 BREW="$(command -v brew || echo /opt/homebrew/bin/brew)"
 if [[ ! -x "$BREW" ]]; then
   echo "SKIP    Brewfile: install Homebrew from https://brew.sh, then re-run" >&2
-elif "$BREW" bundle check --file "$REPO/Brewfile" --no-upgrade > /dev/null; then
+elif "$BREW" bundle check --file "$REPO/Brewfile" --no-upgrade > /dev/null 2>&1; then
   echo "ok      Brewfile"
-else
-  "$BREW" bundle install --file "$REPO/Brewfile" --no-upgrade
+elif [[ ! -t 0 ]]; then
+  echo "SKIP    Brewfile: packages missing, re-run from a terminal to install them" >&2
+elif ! "$BREW" bundle install --file "$REPO/Brewfile" --no-upgrade; then
+  echo "WARN    Brewfile: some packages failed, see above; re-run to retry" >&2
 fi
 
 echo "done"
