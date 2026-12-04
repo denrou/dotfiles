@@ -64,7 +64,8 @@ Symlinks `.zshrc` into `~`, `hammerspoon/init.lua` into `~/.hammerspoon`, every 
 SwiftBar's preferences), and prunes symlinks whose target left the repo. The launchd agents are
 copied into `~/Library/LaunchAgents` instead, because launchd does not reliably follow a symlinked
 agent, and reloaded when they change. Then, from a terminal, it installs what `Brewfile` lists and
-is missing, without upgrading anything; the `fuse-t` casks ask for an admin password. Run without a
+is missing, without upgrading anything; the casks that run a `.pkg` (`fuse-t`,
+`session-manager-plugin`) ask for an admin password. Run without a
 terminal (from a Claude session), it only says that packages are missing. Safe to re-run.
 
 On a new Mac, install [Homebrew](https://brew.sh) first: its installer needs an admin password, so
