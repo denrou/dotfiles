@@ -1,4 +1,4 @@
--- Open a link or a local file shown in the focused pane, from the keyboard (ctrl+b f, like Vimium).
+-- Open a link or a local file shown in the focused pane, from the keyboard (leader f, like Vimium).
 -- Claude Code opens a link only on Cmd+click and shows a markdown link without its
 -- address: the VT form of the screen keeps it, in the OSC 8 link.
 
