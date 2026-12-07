@@ -128,6 +128,8 @@ cask "fuse-t"
 cask "macos-fuse-t/cask/fuse-t-sshfs", trusted: true
 # Desktop automation application
 cask "hammerspoon"
+# Plugin for AWS CLI to start and end sessions that connect to managed instances
+cask "session-manager-plugin"
 # Menu bar customization tool
 cask "swiftbar", args: { appdir: "~/Applications" }
 # GPU-accelerated cross-platform terminal emulator and multiplexer
