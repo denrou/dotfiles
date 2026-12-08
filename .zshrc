@@ -69,10 +69,12 @@ task() {
       print -u2 "task: ~/code/tasks is missing, run denrou/work-tooling's install.sh"
       return 1
     fi
-    # Deliberate: a running session is found by its name, as `claude agents` keeps no prompt.
+    # Deliberate: a running session is found by its name, as `claude agents` keeps no prompt, and
+    # in ~/code/tasks, as the repository sessions a task session starts take the same name.
     name=${desc[1,50]}
     name=${name% }
-    running=$(claude agents --json | jq -r --arg n "$name" '[.[] | select(.name == $n) | .id][0] // empty')
+    running=$(claude agents --json --cwd ~/code/tasks |
+      jq -r --arg n "$name" '[.[] | select(.name == $n) | .id][0] // empty')
     if [[ -n $running ]]; then
       print -u2 "task: \"$name\" already runs, claude attach $running"
       return 1
