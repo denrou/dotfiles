@@ -45,6 +45,25 @@ docker-login-centreon() {
   docker login -u droussel --password-stdin docker.centreon.com < "$HOME/.config/docker_centreon_secret.txt"
 }
 
+# `task work <id>` hands the task's Jira ticket to `jira work`. Deliberate: a function, as a
+# Taskwarrior alias can only name a Taskwarrior command; `task work` alone stays the report.
+task() {
+  if [[ $1 == work && $# -eq 2 && $2 == <-> ]]; then
+    if [[ -z $(command task _get $2.uuid) ]]; then
+      print -u2 "task: no task $2"
+      return 1
+    fi
+    local key=$(command task _get $2.jira)
+    if [[ -z $key ]]; then
+      print -u2 "task: task $2 has no Jira key, which jira work needs"
+      return 1
+    fi
+    jira work $key
+  else
+    command task "$@"
+  fi
+}
+
 # Word navigation with Option + arrows
 bindkey "^[f" forward-word
 bindkey "^[b" backward-word
