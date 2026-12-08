@@ -45,15 +45,16 @@ docker-login-centreon() {
   docker login -u droussel --password-stdin docker.centreon.com < "$HOME/.config/docker_centreon_secret.txt"
 }
 
-# Bare `task`, or a flag (`task --blocked`, `task -a`), runs denrou/work-tooling's task-board, the
-# queue laid out to fit the screen. Deliberate: Taskwarrior takes no `--` flag, and `-x` alone
-# would only exclude a tag named x, so the CLI takes nothing Taskwarrior needs.
+# Bare `task`, or one of its flags (`task --blocked`, `task -a`), runs denrou/work-tooling's
+# task-board, the queue laid out to fit the screen. Deliberate: its flags are listed, not every
+# `-`/`--` argument, as Taskwarrior has `--version` and filters like `-hold`; a new flag of
+# task-board goes in the list too.
 # `task work <id>` works the task of that id in a background Claude session: `jira work` for a task
 # with a Jira key, a session in ~/code/tasks for one without, whose CLAUDE.md (denrou/work-tooling)
 # says how. Deliberate: a function, as a Taskwarrior alias can only name a Taskwarrior command;
 # `task work` alone stays the report.
 task() {
-  if (( $# == 0 )) || [[ $1 == --?* || $1 == -[a-z] ]]; then
+  if (( $# == 0 )) || [[ $1 == (-b|--blocked|-l|--later|-a|--all|-h|--help) ]]; then
     task-board "$@"
   elif [[ $1 == work && $# -eq 2 && $2 == <-> ]]; then
     local uuid key desc name running
