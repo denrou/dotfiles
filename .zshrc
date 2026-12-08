@@ -49,15 +49,19 @@ docker-login-centreon() {
 # Taskwarrior alias can only name a Taskwarrior command; `task work` alone stays the report.
 task() {
   if [[ $1 == work && $# -eq 2 && $2 == <-> ]]; then
-    if [[ -z $(command task _get $2.uuid) ]]; then
+    local uuid key
+    uuid=$(command task _get $2.uuid) || return
+    if [[ -z $uuid ]]; then
       print -u2 "task: no task $2"
       return 1
     fi
-    local key=$(command task _get $2.jira)
+    key=$(command task _get $uuid.jira) || return
     if [[ -z $key ]]; then
       print -u2 "task: task $2 has no Jira key, which jira work needs"
       return 1
     fi
+    # Ids renumber when a sync closes a task: name the ticket before a session starts on it.
+    print -u2 "task: working $key ($(command task _get $uuid.description))"
     jira work $key
   else
     command task "$@"
