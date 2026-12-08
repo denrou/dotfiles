@@ -45,24 +45,40 @@ docker-login-centreon() {
   docker login -u droussel --password-stdin docker.centreon.com < "$HOME/.config/docker_centreon_secret.txt"
 }
 
-# `task work <id>` hands the task's Jira ticket to `jira work`. Deliberate: a function, as a
-# Taskwarrior alias can only name a Taskwarrior command; `task work` alone stays the report.
+# `task work <id>` works the task of that id in a background Claude session: `jira work` for a task
+# with a Jira key, a session in ~/code/tasks for one without, whose CLAUDE.md (denrou/work-tooling)
+# says how. Deliberate: a function, as a Taskwarrior alias can only name a Taskwarrior command;
+# `task work` alone stays the report.
 task() {
   if [[ $1 == work && $# -eq 2 && $2 == <-> ]]; then
-    local uuid key
+    local uuid key desc name running
     uuid=$(command task _get $2.uuid) || return
     if [[ -z $uuid ]]; then
       print -u2 "task: no task $2"
       return 1
     fi
     key=$(command task _get $uuid.jira) || return
-    if [[ -z $key ]]; then
-      print -u2 "task: task $2 has no Jira key, which jira work needs"
+    desc=$(command task _get $uuid.description) || return
+    # Ids renumber when a sync closes a task: name the work before a session starts on it.
+    if [[ -n $key ]]; then
+      print -u2 "task: working $key ($desc)"
+      jira work $key
+      return
+    fi
+    if [[ ! -d ~/code/tasks ]]; then
+      print -u2 "task: ~/code/tasks is missing, run denrou/work-tooling's install.sh"
       return 1
     fi
-    # Ids renumber when a sync closes a task: name the ticket before a session starts on it.
-    print -u2 "task: working $key ($(command task _get $uuid.description))"
-    jira work $key
+    # Deliberate: a running session is found by its name, as `claude agents` keeps no prompt.
+    name=${desc[1,50]}
+    name=${name% }
+    running=$(claude agents --json | jq -r --arg n "$name" '[.[] | select(.name == $n) | .id][0] // empty')
+    if [[ -n $running ]]; then
+      print -u2 "task: \"$name\" already runs, claude attach $running"
+      return 1
+    fi
+    print -u2 "task: working \"$desc\" in ~/code/tasks"
+    (cd ~/code/tasks && claude --bg -n "$name" "Work on the Taskwarrior task $uuid: $desc")
   else
     command task "$@"
   fi
