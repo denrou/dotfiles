@@ -45,20 +45,16 @@ docker-login-centreon() {
   docker login -u droussel --password-stdin docker.centreon.com < "$HOME/.config/docker_centreon_secret.txt"
 }
 
-# Bare `task` prints the board: the now, stuck and later reports of denrou/work-tooling's taskrc,
-# each under its heading. Deliberate: three runs, as a Taskwarrior report has a single filter.
+# Bare `task`, or a flag (`task --blocked`, `task -a`), runs denrou/work-tooling's task-board, the
+# queue laid out to fit the screen. Deliberate: Taskwarrior takes no `--` flag, and `-x` alone
+# would only exclude a tag named x, so the CLI takes nothing Taskwarrior needs.
 # `task work <id>` works the task of that id in a background Claude session: `jira work` for a task
 # with a Jira key, a session in ~/code/tasks for one without, whose CLAUDE.md (denrou/work-tooling)
 # says how. Deliberate: a function, as a Taskwarrior alias can only name a Taskwarrior command;
 # `task work` alone stays the report.
 task() {
-  if (( $# == 0 )); then
-    local report sep=
-    for report in now stuck later; do
-      print -P "$sep%B${(U)report}%b"
-      command task rc.verbose=label,affected $report
-      sep=$'\n'
-    done
+  if (( $# == 0 )) || [[ $1 == --?* || $1 == -[a-z] ]]; then
+    task-board "$@"
   elif [[ $1 == work && $# -eq 2 && $2 == <-> ]]; then
     local uuid key desc name running
     uuid=$(command task _get $2.uuid) || return
