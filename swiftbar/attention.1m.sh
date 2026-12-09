@@ -51,13 +51,14 @@ if ! jq -e --argjson now "$now" --argjson stale "$STALE_AFTER" \
   exit 0
 fi
 
-# Menu bar: what needs me, orange as in devstatus.1m.sh, and what is in hand, zeros hidden. Only
-# the icons are coloured: ansi=true would colour the numbers too, but turns off :symbol:.
+# Menu bar: what needs me, orange as in devstatus.1m.sh, and what is in hand, grey, zeros hidden.
+# Only the icons are coloured: ansi=true would colour the numbers too, but turns off :symbol:.
+# Deliberate: every icon gets its colour, since SwiftBar gives one without the colour before it.
 jq -r '
   ([.items[] | select(.owner == "me")] | length) as $me
   | ([.items[] | select(.owner == "hand")] | length) as $hand
   | [ (if $me > 0 then {text: ":bell.badge.fill: \($me)", color: "#fe640b"} else {text: ":bell:"} end),
-      (if $hand > 0 then {text: ":gearshape: \($hand)"} else empty end) ] as $segs
+      (if $hand > 0 then {text: ":gearshape: \($hand)", color: "#9ca0b0"} else empty end) ] as $segs
   | ($segs | map(.text) | join("  ")) + " | symbolize=true"
     + ([range($segs | length) | select($segs[.].color) | " sfcolor\(. + 1)=\($segs[.].color)"] | join(""))
 ' "$STATE"
