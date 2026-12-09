@@ -1,26 +1,12 @@
 #!/usr/bin/env bash
-# Rerun update-dev-status and the attention job of denrou/work-tooling now
-# rather than at their next 5-minute tick, after a command that changed a count:
-# the `prs` gh alias (merge, snooze, unsnooze, hide, unhide), gh-merges,
+# Have the attention job of denrou/work-tooling sort the list again now rather
+# than at its next 5-minute tick, after a command that changed a count: the
+# `prs` gh alias (merge, snooze, unsnooze, hide, unhide), gh-merges,
 # gh-notifications through the `notifications` alias (--on-change), and Claude
-# sessions (dev-status-claude-hook). Returns at once; the bars follow a few
-# seconds later.
+# sessions (dev-status-claude-hook). Returns at once; the menu bar follows a few
+# seconds later. The name is the one the aliases and hooks already call.
 set -uo pipefail
 
-job="gui/$(id -u)/com.user.dev-status"
-
-# Deliberate: a run already in flight may have read the counts before the
-# change, so wait for it to end and start another, rather than kill it
-# (kickstart -k) halfway through a GitHub or Slack call.
-{
-  for _ in {1..60}; do
-    [[ "$(launchctl print "$job" 2>/dev/null)" == *"state = running"* ]] || break
-    sleep 1
-  done
-  launchctl kickstart "$job"
-} </dev/null >/dev/null 2>&1 &
-
-# Its own wait for a tick under way, and back at once.
 if [[ -x "$HOME/.local/bin/attention" ]]; then
   "$HOME/.local/bin/attention" kick </dev/null >/dev/null 2>&1
 fi

@@ -3,7 +3,7 @@
 # minutes and after each command that changes something (`attention kick`): a bell with the count
 # of what needs me, a gear with what is in hand, the list below it. A click opens an item, a GitHub
 # notification through gh-notifications, which marks it read; Option-click parks it until it
-# changes. A session has no page: a click parks it, as in claude-agents.30s.sh. The job sends the
+# changes. A session has no page: a click parks it until it moves again. The job sends the
 # notifications itself, under this plugin's name, and has it read the list again after each tick.
 #
 # <swiftbar.hideAbout>true</swiftbar.hideAbout>
@@ -51,7 +51,7 @@ if ! jq -e --argjson now "$now" --argjson stale "$STALE_AFTER" \
   exit 0
 fi
 
-# Menu bar: what needs me, orange as in devstatus.1m.sh, and what is in hand, grey, zeros hidden.
+# Menu bar: what needs me, orange, and what is in hand, grey, zeros hidden.
 # Only the icons are coloured: ansi=true would colour the numbers too, but turns off :symbol:.
 # Deliberate: every icon gets its colour, since SwiftBar gives one without the colour before it.
 jq -r '
