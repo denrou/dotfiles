@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code PostToolUse hook: refresh the status bars when a Claude session
+# Claude Code PostToolUse hook: refresh the attention list when a Claude session
 # changed a count, which happens outside the tools that refresh by themselves
 # (gh-prs, gh merges, gh-notifications): reviews and merges go through plain gh.
 # Wired in ~/.claude/settings.json on Bash (see README).

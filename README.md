@@ -32,33 +32,24 @@ not here.
 - `bin/showmd` — live HTML preview of Markdown files with pandoc.
 - `bin/brew-upgrade` — `brew upgrade` that logs each version change, every 4 hours
   (`launchd/com.user.brew-upgrade.plist`).
-- `bin/update-dev-status` — PR, notification and Slack counters for the WezTerm status bar
-  and the SwiftBar menu, every 5 minutes (`launchd/com.user.dev-status.plist`).
-- `bin/dev-status-refresh` — rerun `update-dev-status` and the attention job now, after a command
-  that changed a count (`gh merges`, the `prs` and `notifications` aliases below).
+- `bin/dev-status-refresh` — have the attention job sort the list again now (`attention kick`),
+  after a command that changed a count (`gh merges`, the `prs` and `notifications` aliases below).
 - `bin/dev-status-claude-hook` — the same from Claude sessions, as a Claude Code hook: after a PR
   reviewed, merged, closed or marked ready with `gh`.
-- `bin/claude-agent-notify` — a SwiftBar notification when a session of `claude agents` ends its
-  turn or waits on a permission or a question, as a Claude Code hook. Foreground sessions are
-  skipped. It also refreshes `swiftbar/claude-agents.30s.sh` and the attention list, and clears
-  the park mark that plugin leaves in `~/.cache/claude-agents/seen/`.
+- `bin/claude-agent-notify` — when a session of `claude agents` ends its turn or waits on a
+  permission or a question, as a Claude Code hook, the attention job sorts the list again and
+  notifies me if the session needs me. Foreground sessions are skipped. It also clears the park mark
+  the menu leaves in `~/.cache/claude-agents/seen/`.
 - `bin/update-slack-status` — set the Slack status from the calendar, every minute
   (`launchd/com.user.slack-status.plist`).
-- `swiftbar/devstatus.1m.sh` — the SwiftBar menu of what waits on me, read from the
-  `update-dev-status` payload: the counts, the PRs behind the PR count with their reason and a
-  link, the unread GitHub notifications, each opened and marked read on a click by
-  `gh-notifications open`, and a notification when a count goes up.
-- `swiftbar/claude-agents.30s.sh` — the SwiftBar count of the `claude agents` sessions that need
-  me: a question, or a result not checked yet. Clicking one I have read but cannot act on yet parks
-  it out of the count until the session moves again.
 - `swiftbar/attention.1m.sh` — the menu of the attention job of denrou/work-tooling, which sorts
   pull requests, GitHub notifications, the verdicts of `gh babysit`, Claude sessions and Slack into
   what needs me, what is in hand and what waits on others: a bell with the first count, a gear with
   the second, the list below. A click opens an item (a GitHub notification through
   `gh-notifications open`, which marks it read), Option-click parks it until it changes, and a
-  session is parked on a click, as above. The job sends the notifications, under this plugin's
-  name. Until it runs in live mode, `devstatus.1m.sh` and `claude-agents.30s.sh` stay beside it
-  and notify.
+  session that asks or answered is parked on a click. The job sends the notifications, under this
+  plugin's name: one when something comes to me, a silent one when the automation takes something
+  up.
 
 ## Install
 
