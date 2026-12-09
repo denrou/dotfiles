@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Claude Code Stop and Notification hook: a SwiftBar notification when a
 # background agent session ends its turn or waits on a permission or a question,
-# then a refresh of the claude-agents menu-bar count. Wired in
-# ~/.claude/settings.json (see README).
+# then a refresh of the claude-agents menu-bar count and of the attention list.
+# Wired in ~/.claude/settings.json (see README).
 set -uo pipefail
 export PATH="/opt/homebrew/bin:/usr/bin:/bin"
 
@@ -13,6 +13,12 @@ export PATH="/opt/homebrew/bin:/usr/bin:/bin"
 # A session parked from the menu (read, nothing to do yet) needs me again once it
 # moves. Same directory as in swiftbar/claude-agents.30s.sh.
 rm -f "$HOME/.cache/claude-agents/seen/$(basename "$CLAUDE_JOB_DIR")"
+
+# The session updates its own state right after the hook returns: the attention
+# job reads it a moment later.
+if [[ -x "$HOME/.local/bin/attention" ]]; then
+  (sleep 3 && "$HOME/.local/bin/attention" kick) </dev/null >/dev/null 2>&1 &
+fi
 
 pgrep -xq SwiftBar || exit 0
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Rerun update-dev-status now rather than at its next 5-minute tick, after a
-# command that changed a count: the `prs` gh alias (merge, snooze, unsnooze,
-# hide, unhide), gh-merges, gh-notifications through the `notifications` alias
-# (--on-change), and Claude sessions (dev-status-claude-hook). Returns at once;
-# the bars follow a few seconds later.
+# Rerun update-dev-status and the attention job of denrou/work-tooling now
+# rather than at their next 5-minute tick, after a command that changed a count:
+# the `prs` gh alias (merge, snooze, unsnooze, hide, unhide), gh-merges,
+# gh-notifications through the `notifications` alias (--on-change), and Claude
+# sessions (dev-status-claude-hook). Returns at once; the bars follow a few
+# seconds later.
 set -uo pipefail
 
 job="gui/$(id -u)/com.user.dev-status"
@@ -18,3 +19,8 @@ job="gui/$(id -u)/com.user.dev-status"
   done
   launchctl kickstart "$job"
 } </dev/null >/dev/null 2>&1 &
+
+# Its own wait for a tick under way, and back at once.
+if [[ -x "$HOME/.local/bin/attention" ]]; then
+  "$HOME/.local/bin/attention" kick </dev/null >/dev/null 2>&1
+fi
