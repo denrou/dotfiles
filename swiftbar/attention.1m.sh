@@ -32,7 +32,10 @@ case "${1:-}" in
     ;;
   park | unpark)
     [[ "${2:-}" =~ ^[a-z]+:[A-Za-z0-9_.#/@-]+$ ]] || exit 0
-    attention "$1" "$2" >/dev/null 2>&1
+    if ! err="$(attention "$1" "$2" 2>&1 >/dev/null)"; then
+      open -g "$(jq -rn --arg t "Could not $1 the item" --arg b "${err:-attention failed}" '
+        "swiftbar://notify?plugin=attention&title=\($t | @uri)&body=\($b | @uri)"')"
+    fi
     exit 0
     ;;
 esac
@@ -64,8 +67,9 @@ jq -r '
 jq -r --arg self "$self" --arg attention "$HOME/.local/bin/attention" --argjson now "$now" '
   def clean: tostring | gsub("[|\r\n]"; " ");
   def tip: clean | gsub("\""; "'"'"'");
-  def ago: if . < 3600 then "\(. / 60 | floor) min"
-    elif . < 86400 then "\(. / 3600 | floor) h" else "\(. / 86400 | floor) d" end;
+  # The list keeps the time to the fraction, date +%s does not: a moment ago is not -1 min.
+  def ago: if . < 60 then "just now" elif . < 3600 then "\(. / 60 | floor) min ago"
+    elif . < 86400 then "\(. / 3600 | floor) h ago" else "\(. / 86400 | floor) d ago" end;
   def icon: {pr: "arrow.triangle.pull", issue: "smallcircle.filled.circle", notification: "bell",
     session: "sparkle", slack: "at", source: "exclamationmark.triangle"}[.kind] // "circle";
   def colour: {me: " sfcolor=#fe640b,#fab387",
@@ -75,15 +79,17 @@ jq -r --arg self "$self" --arg attention "$HOME/.local/bin/attention" --argjson 
   def safe_key: .key | test("^[a-z]+:[A-Za-z0-9_.#/@-]+$");
   def thread: (.notifications // [])[0] // "" | tostring;
   def run($verb): " bash=\"\($self)\" param1=\($verb) param2=\(.key) terminal=false refresh=true";
-  # What a click does: a session is parked, a thread opened and read, a page opened.
+  # What a click does: a session that asks or answered is parked (one at work has nothing to
+  # park), a thread opened and read, a page opened.
   def action:
     if .owner == "parked" then (if safe_key then run("unpark") else "" end)
-    elif .kind == "session" then (if safe_key then run("park") else "" end)
+    elif .kind == "session" then (if .owner == "me" and safe_key then run("park") else "" end)
     elif (thread | test("^[0-9]+$")) then
       " bash=\"\($self)\" param1=open param2=\(thread) terminal=false refresh=true"
     elif (.url // "" | test("^(https://|slack://)")) then " href=\(.url)"
     else "" end;
-  def since: if .owner == "hand" and .since then " (\($now - .since | ago))" else "" end;
+  def since: if .owner == "hand" and .since then " (since \($now - .since | ago | sub(" ago$"; "")))"
+    else "" end;
   # A session has no title but its name: what it asks or answered says more.
   def text: if .kind == "session" then .detail // "" else .title // "" end;
   # The reference and the reason first, so the cut at 70 characters shortens the title. A line
@@ -114,7 +120,7 @@ jq -r --arg self "$self" --arg attention "$HOME/.local/bin/attention" --argjson 
   (if (.failed // []) | length > 0 then
      "Not read: \(.failed | join(", ")) | sfimage=exclamationmark.triangle sfcolor=#fe640b,#fab387 size=12"
    else empty end),
-  "Updated \($now - .epoch | ago) ago, \(.mode) mode | size=11 color=#9ca0b0,#6c7086",
+  "Updated \($now - .epoch | ago), \(.mode) mode | size=11 color=#9ca0b0,#6c7086",
   "Option-click an item to park it until it changes | size=11 color=#9ca0b0,#6c7086",
   "Tick now | bash=\($attention) param1=kick terminal=false refresh=true"
 ' "$STATE"
