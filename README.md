@@ -42,6 +42,20 @@ not here.
   the menu leaves in `~/.cache/claude-agents/seen/`.
 - `bin/update-slack-status` — set the Slack status from the calendar, every minute
   (`launchd/com.user.slack-status.plist`).
+- `bin/otelcol-cntr-ds` and `otelcol/config.yaml` — an OpenTelemetry Collector that ships the logs
+  of the `com.user.*` agents to my Centreon Log Management tenant, `cntr-ds`
+  (`launchd/com.user.otelcol.plist`, its own log in `~/Library/Logs/otelcol.log`). Each record
+  carries the job as `service.name`, its file as `log.file.path`, and `log.iostream` (`stdout` or
+  `stderr`) when the job writes the two to separate files. It reads only the files listed in the
+  config: a new agent's logs are added there by hand. The wrapper reads the API key from the
+  keychain at start; without it, it logs how to add it and stops. Once the key is created in the
+  Pulse UI:
+
+  ```bash
+  security add-generic-password -s cntr-ds-otlp -a "$USER" -w
+  launchctl kickstart gui/$(id -u)/com.user.otelcol
+  ```
+
 - `swiftbar/attention.1m.sh` — the menu of the attention job of denrou/work-tooling, which sorts
   pull requests, GitHub notifications, the verdicts of `gh babysit`, Claude sessions and Slack into
   what needs me, what is in hand and what waits on others: a bell with the first count, a gear with
@@ -62,8 +76,11 @@ Symlinks `.zshrc` into `~`, `hammerspoon/init.lua` into `~/.hammerspoon`, every 
 `~/.local/bin` and every `swiftbar/*` into `~/.config/swiftbar` (the plugin directory set in
 SwiftBar's preferences), and prunes symlinks whose target left the repo. The launchd agents are
 copied into `~/Library/LaunchAgents` instead, because launchd does not reliably follow a symlinked
-agent, and reloaded when they change. Then, from a terminal, it installs what `Brewfile` lists and
-is missing, without upgrading anything; the casks that run a `.pkg` (`fuse-t`,
+agent, and reloaded when they change. It installs the OpenTelemetry Collector into `~/.local/bin`
+from a release pinned in the script (no Homebrew formula; it checks the release's checksum) and
+copies its config into `~/.config/otelcol`, then restarts the collector when either changed: to
+upgrade, bump `OTELCOL_VERSION` and `OTELCOL_SHA256`. Then, from a terminal, it installs what
+`Brewfile` lists and is missing, without upgrading anything; the casks that run a `.pkg` (`fuse-t`,
 `session-manager-plugin`) ask for an admin password. Run without a
 terminal (from a Claude session), it only says that packages are missing. Safe to re-run.
 

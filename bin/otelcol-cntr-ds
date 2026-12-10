@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Runs the OpenTelemetry Collector that ships my launchd job logs to the cntr-ds tenant, with the
+# API key read from the keychain at start: never in a file, never in the plist.
+# Run by launchd: ~/Library/LaunchAgents/com.user.otelcol.plist
+set -euo pipefail
+
+key="$(security find-generic-password -s cntr-ds-otlp -a "${USER:-$(id -un)}" -w 2>/dev/null)" || rc=$?
+case "${rc:-0}" in
+  0) ;;
+  # Item not found. Exit 0 on purpose: KeepAlive restarts only on a failure, so a missing key
+  # does not turn into a restart loop.
+  44)
+    echo "$(date '+%F %T') no cntr-ds API key in the keychain; add it with" \
+      "'security add-generic-password -s cntr-ds-otlp -a \"\$USER\" -w'," \
+      "then 'launchctl kickstart gui/$(id -u)/com.user.otelcol'" >&2
+    exit 0
+    ;;
+  *)
+    echo "$(date '+%F %T') could not read the cntr-ds API key from the keychain (security exit $rc)" >&2
+    exit 1
+    ;;
+esac
+
+export CNTR_DS_OTLP_API_KEY="$key"
+exec "${HOME}/.local/bin/otelcol-contrib" --config "${HOME}/.config/otelcol/config.yaml"
