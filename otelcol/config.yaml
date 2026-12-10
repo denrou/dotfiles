@@ -1,0 +1,99 @@
+# Ships the logs of my com.user.* launchd jobs to the Centreon Log Management tenant cntr-ds.
+# Started by bin/otelcol-cntr-ds, which reads the API key from the keychain into the env.
+# Same shape as the base config Pulse's fleet management generates, under the component names
+# 0.166 expects (file_log, resource_detection): the older ones are deprecated aliases there.
+
+extensions:
+  # Keeps the read offsets and the export queue across restarts, so nothing is sent twice.
+  file_storage:
+    directory: ${env:HOME}/.local/state/otelcol
+    create_directory: true
+
+receivers:
+  file_log/launchd:
+    # This list is the allowlist: nothing else on the machine is read. It holds the
+    # StandardOutPath and StandardErrorPath of each com.user.* agent in ~/Library/LaunchAgents; a
+    # new agent is added here by hand. Deliberately not the collector's own otelcol.log, which
+    # would ship its own export errors back through itself.
+    include:
+      - ${env:HOME}/Library/Logs/attention.log
+      - ${env:HOME}/Library/Logs/gh-babysit-deps.log
+      - ${env:HOME}/Library/Logs/gh-babysit.log
+      - ${env:HOME}/Library/Logs/gh-issues-solve.log
+      - ${env:HOME}/Library/Logs/tasks-snapshot.log
+      - ${env:HOME}/Library/Logs/tech-watch.out.log
+      - ${env:HOME}/Library/Logs/tech-watch.err.log
+      - ${env:HOME}/Library/Logs/work-brief.out.log
+      - ${env:HOME}/Library/Logs/work-brief.err.log
+      - ${env:HOME}/Library/Logs/work-clean.out.log
+      - ${env:HOME}/Library/Logs/work-clean.err.log
+      - ${env:HOME}/Library/Logs/work-insights.out.log
+      - ${env:HOME}/Library/Logs/work-insights.err.log
+      - ${env:HOME}/Library/Logs/work-refine-prep.out.log
+      - ${env:HOME}/Library/Logs/work-refine-prep.err.log
+      - ${env:HOME}/Library/Logs/work-sync.out.log
+      - ${env:HOME}/Library/Logs/work-sync.err.log
+      - /tmp/com.user.brew-upgrade.out
+      - /tmp/com.user.brew-upgrade.err
+      - /tmp/com.user.slack-status.out
+      - /tmp/com.user.slack-status.err
+    include_file_path: true
+    start_at: beginning
+    storage: file_storage
+    operators:
+      # The job is the file name without the com.user. prefix and the stream suffix. The stream
+      # is known only when launchd writes stdout and stderr to separate files.
+      - type: regex_parser
+        parse_from: attributes["log.file.path"]
+        regex: '^.*/(?:com\.user\.)?(?P<job>[a-z-]+)(?:\.(?P<stream>out|err))?(?:\.log)?$'
+      - type: move
+        from: attributes["job"]
+        to: resource["service.name"]
+      - type: add
+        field: attributes["log.iostream"]
+        value: stdout
+        if: 'attributes["stream"] == "out"'
+      - type: add
+        field: attributes["log.iostream"]
+        value: stderr
+        if: 'attributes["stream"] == "err"'
+      - type: remove
+        field: attributes["stream"]
+
+processors:
+  memory_limiter:
+    limit_mib: 400
+    check_interval: 1s
+  resource_detection:
+    detectors: [system]
+    system:
+      hostname_sources: [os]
+  batch:
+    send_batch_max_size: 512
+    send_batch_size: 486
+    timeout: 5s
+
+exporters:
+  otlphttp/centreon:
+    endpoint: https://otlp.euwest1.obs.mycentreon.com/v1/ingress/otlp
+    headers:
+      X-Api-Key: ${env:CNTR_DS_OTLP_API_KEY}
+    # A laptop is often offline: queue on disk and retry until the network is back, rather than
+    # drop a batch after the default five minutes (the offsets are already saved by then). The
+    # queue holds its default 1000 batches, days of these jobs' logs; past that, batches drop.
+    retry_on_failure:
+      max_elapsed_time: 0
+    sending_queue:
+      storage: file_storage
+
+service:
+  extensions: [file_storage]
+  telemetry:
+    metrics:
+      # No internal metrics endpoint listening on the laptop.
+      level: none
+  pipelines:
+    logs:
+      receivers: [file_log/launchd]
+      processors: [memory_limiter, resource_detection, batch]
+      exporters: [otlphttp/centreon]

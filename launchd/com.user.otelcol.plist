@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.user.otelcol</string>
+
+    <!-- The wrapper reads the API key from the keychain, then execs the collector. -->
+    <key>ProgramArguments</key>
+    <array>
+      <string>/Users/droussel/.local/bin/otelcol-cntr-ds</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>PATH</key>
+      <string>/Users/droussel/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+      <key>HOME</key>
+      <string>/Users/droussel</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Restart on a crash only: the wrapper exits 0 when the key is missing, and that must not
+         loop. -->
+    <key>KeepAlive</key>
+    <dict>
+      <key>SuccessfulExit</key>
+      <false/>
+    </dict>
+
+    <key>ThrottleInterval</key>
+    <integer>60</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/droussel/Library/Logs/otelcol.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/droussel/Library/Logs/otelcol.log</string>
+  </dict>
+</plist>
