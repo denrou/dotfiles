@@ -53,7 +53,6 @@ otelcol_changed=""
 
 install_otelcol() {
   local tarball="otelcol-contrib_${OTELCOL_VERSION}_darwin_arm64.tar.gz"
-  local tmp
   local tmp rc=0
   tmp="$(mktemp -d)"
   # Chained with && on purpose: called from an if, set -e does not apply in here.
@@ -98,6 +97,10 @@ for src in "$REPO"/launchd/*.plist; do
     launchctl unload "$PLIST" 2>/dev/null || true
     launchctl load "$PLIST"
     echo "copy    $PLIST (reloaded)"
+    # Just started with the current binary and config: no restart needed below.
+    if [[ "$(basename "$src")" == "com.user.otelcol.plist" ]]; then
+      otelcol_changed=""
+    fi
   else
     echo "ok      $PLIST"
   fi

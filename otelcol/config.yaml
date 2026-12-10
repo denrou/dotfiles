@@ -79,7 +79,8 @@ exporters:
     headers:
       X-Api-Key: ${env:CNTR_DS_OTLP_API_KEY}
     # A laptop is often offline: queue on disk and retry until the network is back, rather than
-    # drop a batch after the default five minutes (the offsets are already saved by then).
+    # drop a batch after the default five minutes (the offsets are already saved by then). The
+    # queue holds its default 1000 batches, days of these jobs' logs; past that, batches drop.
     retry_on_failure:
       max_elapsed_time: 0
     sending_queue:
