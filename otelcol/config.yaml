@@ -10,56 +10,189 @@ extensions:
     directory: ${env:HOME}/.local/state/otelcol
     create_directory: true
 
+# The three include lists below are the allowlist: nothing else on the machine is read. Together
+# they hold the StandardOutPath and StandardErrorPath of each com.user.* agent in
+# ~/Library/LaunchAgents, sorted by the shape of what the job writes; a new agent is added by hand
+# to the list of its shape. Deliberately not the collector's own otelcol.log, which would ship its
+# own export errors back through itself.
+#
+# start_at: end only matters the first time a receiver starts, when it has no saved offsets:
+# these receivers replaced a single one whose offsets do not carry over, and what it already sent
+# must not go out twice. A file that appears later is still read from its start.
 receivers:
-  file_log/launchd:
-    # This list is the allowlist: nothing else on the machine is read. It holds the
-    # StandardOutPath and StandardErrorPath of each com.user.* agent in ~/Library/LaunchAgents; a
-    # new agent is added here by hand. Deliberately not the collector's own otelcol.log, which
-    # would ship its own export errors back through itself.
+  # Claude runs: a "=== <date> <time> <command>" header, then the run's report, which ends on a
+  # status line ("sync ok", "journal partial: notes", "error: ..."). One record per run, dated by
+  # the header, its severity read from the status line.
+  file_log/runs:
+    include:
+      - ${env:HOME}/Library/Logs/gh-issues-solve.log
+      - ${env:HOME}/Library/Logs/tech-watch.out.log
+      - ${env:HOME}/Library/Logs/work-brief.out.log
+      - ${env:HOME}/Library/Logs/work-clean.out.log
+      - ${env:HOME}/Library/Logs/work-insights.out.log
+      - ${env:HOME}/Library/Logs/work-refine-prep.out.log
+      - ${env:HOME}/Library/Logs/work-sync.out.log
+    include_file_path: true
+    start_at: end
+    storage: file_storage
+    multiline:
+      line_start_pattern: '^=== \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
+    # The header is written when the run starts and the report when it ends: wait that long
+    # before closing a run. A longer run arrives as two records, the header then the report.
+    force_flush_period: 30m
+    operators:
+      # The job is the file name without the com.user. prefix and the stream suffix; the stream is
+      # known only when launchd writes stdout and stderr to separate files. These operators and
+      # the severity ones are anchored here and reused by the other receivers.
+      - &job
+        type: regex_parser
+        parse_from: attributes["log.file.path"]
+        regex: '^.*/(?:com\.user\.)?(?P<job>[a-z-]+)(?:\.(?P<stream>out|err))?(?:\.log)?$'
+      - &job_to_service
+        type: move
+        from: attributes["job"]
+        to: resource["service.name"]
+      - &stdout
+        type: add
+        field: attributes["log.iostream"]
+        value: stdout
+        if: 'attributes["stream"] == "out"'
+      - &stderr
+        type: add
+        field: attributes["log.iostream"]
+        value: stderr
+        if: 'attributes["stream"] == "err"'
+      - &drop_stream
+        type: remove
+        field: attributes["stream"]
+      # work-clean writes no header: its runs are dated by when they are read.
+      - type: regex_parser
+        regex: '^=== (?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})'
+        on_error: send_quiet
+      - type: time_parser
+        parse_from: attributes["ts"]
+        layout: '%Y-%m-%d %H:%M:%S'
+        if: '"ts" in attributes'
+      - type: remove
+        field: attributes["ts"]
+        if: '"ts" in attributes'
+      - type: regex_parser
+        regex: '(?s)(?P<status>[^\n]+)\s*$'
+        on_error: send_quiet
+      - type: add
+        field: attributes["level"]
+        value: info
+      - type: add
+        field: attributes["level"]
+        value: warn
+        if: 'attributes["status"] matches "\\bpartial\\b"'
+      - type: add
+        field: attributes["level"]
+        value: error
+        if: 'attributes["status"] matches "(?i)^error\\b|\\bfailed\\b|hit your .*limit"'
+      - type: remove
+        field: attributes["status"]
+        if: '"status" in attributes'
+      - &severity
+        type: severity_parser
+        parse_from: attributes["level"]
+      - &drop_level
+        type: remove
+        field: attributes["level"]
+
+  # Event lines: a date and time, an offset on some, then the event. A line without its own date
+  # (a command's output under gh-babysit's events) belongs to the event above it. Dated by the
+  # line. WARN only on an "Error:" line or a phrase that says something went wrong, outside the
+  # indented text a gh-babysit-deps event quotes from release notes; a bare "fails" would also
+  # match the session titles that attention quotes.
+  file_log/events:
     include:
       - ${env:HOME}/Library/Logs/attention.log
       - ${env:HOME}/Library/Logs/gh-babysit-deps.log
       - ${env:HOME}/Library/Logs/gh-babysit.log
-      - ${env:HOME}/Library/Logs/gh-issues-solve.log
       - ${env:HOME}/Library/Logs/tasks-snapshot.log
-      - ${env:HOME}/Library/Logs/tech-watch.out.log
+      - /tmp/com.user.slack-status.out
+    include_file_path: true
+    start_at: end
+    storage: file_storage
+    multiline:
+      line_start_pattern: '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?(?: [-+]\d{4})? \S'
+    operators:
+      - *job
+      - *job_to_service
+      - *stdout
+      - *stderr
+      - *drop_stream
+      - type: regex_parser
+        regex: '(?s)^(?P<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?(?: [-+]\d{4})?) +(?P<message>.*)$'
+        # Undated lines at the top of a file, before its first event, are kept as they are.
+        on_error: send_quiet
+      - type: time_parser
+        parse_from: attributes["ts"]
+        layout: '%Y-%m-%d %H:%M:%S %z'
+        if: 'attributes["ts"] matches " [-+]\\d{4}$"'
+      - type: time_parser
+        parse_from: attributes["ts"]
+        layout: '%Y-%m-%d %H:%M:%S'
+        if: 'attributes["ts"] matches "^\\S+ \\d{2}:\\d{2}:\\d{2}$"'
+      - type: time_parser
+        parse_from: attributes["ts"]
+        layout: '%Y-%m-%d %H:%M'
+        if: 'attributes["ts"] matches "^\\S+ \\d{2}:\\d{2}$"'
+      - type: move
+        from: attributes["message"]
+        to: body
+        if: '"message" in attributes'
+      - type: remove
+        field: attributes["ts"]
+        if: '"ts" in attributes'
+      - type: add
+        field: attributes["level"]
+        value: info
+      - type: add
+        field: attributes["level"]
+        value: warn
+        if: 'body matches "(?m)^(Error:|\\S[^\\n]*\\b(could not|refused|unreadable)\\b)"'
+      - *severity
+      - *drop_level
+
+  # Plain lines, stderr mostly: one record per line. Warnings are WARN; brew writes its progress
+  # to stderr, so that is INFO; anything else a job writes there is ERROR.
+  file_log/lines:
+    include:
       - ${env:HOME}/Library/Logs/tech-watch.err.log
-      - ${env:HOME}/Library/Logs/work-brief.out.log
       - ${env:HOME}/Library/Logs/work-brief.err.log
-      - ${env:HOME}/Library/Logs/work-clean.out.log
       - ${env:HOME}/Library/Logs/work-clean.err.log
-      - ${env:HOME}/Library/Logs/work-insights.out.log
       - ${env:HOME}/Library/Logs/work-insights.err.log
-      - ${env:HOME}/Library/Logs/work-refine-prep.out.log
       - ${env:HOME}/Library/Logs/work-refine-prep.err.log
-      - ${env:HOME}/Library/Logs/work-sync.out.log
       - ${env:HOME}/Library/Logs/work-sync.err.log
       - /tmp/com.user.brew-upgrade.out
       - /tmp/com.user.brew-upgrade.err
-      - /tmp/com.user.slack-status.out
       - /tmp/com.user.slack-status.err
     include_file_path: true
-    start_at: beginning
+    start_at: end
     storage: file_storage
     operators:
-      # The job is the file name without the com.user. prefix and the stream suffix. The stream
-      # is known only when launchd writes stdout and stderr to separate files.
-      - type: regex_parser
-        parse_from: attributes["log.file.path"]
-        regex: '^.*/(?:com\.user\.)?(?P<job>[a-z-]+)(?:\.(?P<stream>out|err))?(?:\.log)?$'
-      - type: move
-        from: attributes["job"]
-        to: resource["service.name"]
+      - type: filter
+        expr: 'body matches "^\\s*$"'
+      - *job
+      - *job_to_service
+      - *stdout
+      - *stderr
+      - *drop_stream
       - type: add
-        field: attributes["log.iostream"]
-        value: stdout
-        if: 'attributes["stream"] == "out"'
+        field: attributes["level"]
+        value: error
       - type: add
-        field: attributes["log.iostream"]
-        value: stderr
-        if: 'attributes["stream"] == "err"'
-      - type: remove
-        field: attributes["stream"]
+        field: attributes["level"]
+        value: info
+        if: 'resource["service.name"] == "brew-upgrade"'
+      - type: add
+        field: attributes["level"]
+        value: warn
+        if: 'body matches "^(?i)warning:"'
+      - *severity
+      - *drop_level
 
 processors:
   memory_limiter:
@@ -95,6 +228,6 @@ service:
       level: none
   pipelines:
     logs:
-      receivers: [file_log/launchd]
+      receivers: [file_log/runs, file_log/events, file_log/lines]
       processors: [memory_limiter, resource_detection, batch]
       exporters: [otlp_http/centreon]
