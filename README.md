@@ -62,8 +62,8 @@ not here.
 
 - `swiftbar/attention.1m.sh` — the menu of the attention job of denrou/work-tooling, which sorts
   pull requests, GitHub notifications, the verdicts of `gh babysit`, Claude sessions and Slack into
-  what needs me, what is in hand and what waits on others: a bell with the first count, a gear with
-  the second, the list below. A click opens an item (a GitHub notification through
+  what needs me, what is in hand, the sessions idle until a wakeup or a task of their own, and what
+  waits on others: a bell with the first count, a gear with the second, the list below. A click opens an item (a GitHub notification through
   `gh-notifications open`, which marks it read), Option-click parks it until it changes, and a
   session that asks or answered is parked on a click. The job sends the notifications, under this
   plugin's name: one when something comes to me, a silent one when the automation takes something
