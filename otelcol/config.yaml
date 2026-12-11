@@ -1,7 +1,8 @@
 # Ships the logs of my com.user.* launchd jobs to the Centreon Log Management tenant cntr-ds.
 # Started by bin/otelcol-cntr-ds, which reads the API key from the keychain into the env.
 # Same shape as the base config Pulse's fleet management generates, under the component names
-# 0.166 expects (file_log, resource_detection): the older ones are deprecated aliases there.
+# 0.166 expects (file_log, resource_detection, otlp_http): the older ones are deprecated aliases
+# there.
 
 extensions:
   # Keeps the read offsets and the export queue across restarts, so nothing is sent twice.
@@ -74,7 +75,7 @@ processors:
     timeout: 5s
 
 exporters:
-  otlphttp/centreon:
+  otlp_http/centreon:
     endpoint: https://otlp.euwest1.obs.mycentreon.com/v1/ingress/otlp
     headers:
       X-Api-Key: ${env:CNTR_DS_OTLP_API_KEY}
@@ -96,4 +97,4 @@ service:
     logs:
       receivers: [file_log/launchd]
       processors: [memory_limiter, resource_detection, batch]
-      exporters: [otlphttp/centreon]
+      exporters: [otlp_http/centreon]
