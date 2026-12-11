@@ -47,9 +47,9 @@ not here.
   (`launchd/com.user.otelcol.plist`, its own log in `~/Library/Logs/otelcol.log`). Each record
   carries the job as `service.name`, its file as `log.file.path`, and `log.iostream` (`stdout` or
   `stderr`) when the job writes the two to separate files. A Claude run's report is one record,
-  dated by its `===` header, with its severity read from its last line (`partial` is WARN, `error`
-  or `failed` is ERROR); an event line is dated by its own timestamp; anything else on stderr is
-  ERROR, apart from warnings and brew's progress. It reads only the files listed in the config,
+  dated by its `===` header, with its severity read from its last line (`partial` is WARN; `error`,
+  `<step> failed` or the usage limit is ERROR); an event line is dated by its own timestamp; on
+  stderr, warnings are WARN, brew's progress is INFO, anything else is ERROR. It reads only the files listed in the config,
   sorted by those three shapes: a new agent's logs are added to the list of their shape by hand.
   The wrapper reads the API key from the
   keychain at start; without it, it logs how to add it and stops. Once the key is created in the
