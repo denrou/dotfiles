@@ -74,6 +74,7 @@ jq -r --arg self "$self" --arg attention "$HOME/.local/bin/attention" --argjson 
   def icon: {pr: "arrow.triangle.pull", issue: "smallcircle.filled.circle", notification: "bell",
     session: "sparkle", slack: "at", source: "exclamationmark.triangle"}[.kind] // "circle";
   def colour: {me: " sfcolor=#fe640b,#fab387",
+    idle: " sfcolor=#9ca0b0,#6c7086 color=#9ca0b0,#6c7086",
     others: " sfcolor=#9ca0b0,#6c7086 color=#9ca0b0,#6c7086",
     inbox: " sfcolor=#9ca0b0,#6c7086 color=#9ca0b0,#6c7086",
     parked: " sfcolor=#9ca0b0,#6c7086 color=#9ca0b0,#6c7086"}[.owner] // "";
@@ -114,6 +115,7 @@ jq -r --arg self "$self" --arg attention "$HOME/.local/bin/attention" --argjson 
   (if any(.items[]; .owner == "me") then empty else "---", "Nothing needs you | size=12" end),
   section("me"; "Needs you"),
   section("hand"; "In hand"),
+  section("idle"; "Idle, back on their own"),
   section("others"; "Waiting on others"),
   section("inbox"; "Inbox"),
   section("parked"; "Parked, back when they change"),
