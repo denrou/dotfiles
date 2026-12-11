@@ -13,7 +13,7 @@ set -euo pipefail
 # Claude finds its login in the keychain under USER: "Not logged in" without it.
 export USER=${USER:-$(id -un)}
 
-slack=$HOME/.cargo/bin/slack
+slack=/opt/homebrew/bin/slack # deliberate: launchd puts no Homebrew on PATH
 claude=$HOME/.local/bin/claude
 state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/slack
 state=$state_dir/status-next # one line: when to act next, local time
